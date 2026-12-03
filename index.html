@@ -80,6 +80,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:#eef2f4;border-radius:10px;padding:4px;gap:4px}
 .seg button{border:0;background:none;border-radius:7px;padding:9px 6px;font-weight:600;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.seg.mini{grid-template-columns:auto auto;flex:none;padding:3px;gap:3px;border-radius:999px}
+.seg.mini button{display:flex;align-items:center;gap:6px;border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer}
+.seg.mini svg{width:15px;height:15px;flex:none}
 .lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:-6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 11px;font-size:13.5px;font-weight:500}
@@ -125,7 +129,13 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
   <aside id="panel" aria-label="Ficha de unidades">
     <section class="view on" id="vList">
-      <h2>Unidades disponibles</h2>
+      <div class="listhead">
+        <h2>Unidades disponibles</h2>
+        <div class="seg mini" role="group" aria-label="Luz del edificio">
+          <button type="button" id="tDay" aria-pressed="true" title="Ver de día"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Día</button>
+          <button type="button" id="tNight" aria-pressed="false" title="Ver de noche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>Noche</button>
+        </div>
+      </div>
       <p class="sub">Elegí una para entrar y recorrerla en 3D.</p>
       <div class="cards" id="cards"></div>
       <p class="note">Edificio, planos, superficies y precios son datos de ejemplo para mostrar la experiencia.</p>
@@ -248,7 +258,8 @@ function applyLight(n){
   sun.color.set(s.sun[0]); sun.intensity=s.sun[1]; renderer.toneMappingExposure=s.exp; document.getElementById('app').classList.toggle('night',n);
   if(cityMat) cityMat.emissiveIntensity=s.city; if(typeof shadeMat!=='undefined') shadeMat.emissiveIntensity=n?1.1:0.12;
   UNITS.forEach(u=>{ if(u.lamps) u.lamps.forEach(p=>p.intensity=s.lamps*p.userData.k); });
-  const d=document.getElementById('lDay'), k=document.getElementById('lNight'); if(d){ d.setAttribute('aria-pressed',String(!n)); k.setAttribute('aria-pressed',String(n)); }
+  if(typeof towerGlassMat!=='undefined'){ towerGlassMat.emissiveIntensity=n?1.15:0; podiumMat.emissiveIntensity=n?0.16:0; beacon.visible=n; }
+  [['lDay',!n],['lNight',n],['tDay',!n],['tNight',n]].forEach(([id,v])=>{ const e=document.getElementById(id); if(e) e.setAttribute('aria-pressed',String(v)); });
 }
 
 /* ---------- Materiales ---------- */
@@ -314,11 +325,19 @@ const world=new THREE.Group(); scene.add(world); let cityMat;
 
 /* ---------- Torre ---------- */
 const tower=new THREE.Group(); scene.add(tower);
-const towerGlassMat=new THREE.MeshStandardMaterial({color:lin(0x86aac2),roughness:0.12,metalness:0.75,envMapIntensity:1.2});
+const WCOLS=TW/2;
+const towerWinTex=canvasTex(512,(g,s)=>{ g.fillStyle='#000'; g.fillRect(0,0,s,s); const cw=s/WCOLS, ch=s/N;
+  for(let y=0;y<N;y++){ const dark=rnd()<0.12; for(let x=0;x<WCOLS;x++){ const r=rnd(); if(dark||r>0.62) continue;
+    const v=0.45+rnd()*0.55; g.fillStyle=r<0.5?'rgba(255,214,150,'+v+')':(r<0.57?'rgba(255,240,215,'+v+')':'rgba(170,205,255,'+v*0.8+')');
+    g.fillRect(x*cw+cw*0.14,y*ch+ch*0.22,cw*0.72,ch*0.56); } } },1,1);
+towerWinTex.wrapS=towerWinTex.wrapT=THREE.ClampToEdgeWrapping; towerWinTex.anisotropy=8;
+const towerGlassMat=new THREE.MeshStandardMaterial({color:lin(0x86aac2),roughness:0.12,metalness:0.75,envMapIntensity:1.2,emissive:new THREE.Color(0xffffff),emissiveIntensity:0,emissiveMap:towerWinTex});
+const podiumMat=new THREE.MeshStandardMaterial({color:lin(0x566b7a),roughness:0.15,metalness:0.7,emissive:lin(0xffc27a),emissiveIntensity:0});
 const frameMat=L(0xf4f3ef);
-const podium=new THREE.Mesh(new THREE.BoxGeometry(44,6.4,32),new THREE.MeshStandardMaterial({color:lin(0x566b7a),roughness:0.15,metalness:0.7})); podium.position.y=3.2; podium.castShadow=podium.receiveShadow=true; tower.add(podium);
+const podium=new THREE.Mesh(new THREE.BoxGeometry(44,6.4,32),podiumMat); podium.position.y=3.2; podium.castShadow=podium.receiveShadow=true; tower.add(podium);
 const podTop=new THREE.Mesh(new THREE.BoxGeometry(45,0.5,33),frameMat); podTop.position.y=6.6; podTop.castShadow=podTop.receiveShadow=true; tower.add(podTop);
 const glassBody=new THREE.Mesh(new THREE.BoxGeometry(TW,1,TD),towerGlassMat); glassBody.castShadow=glassBody.receiveShadow=true; tower.add(glassBody);
+(function(){ const uv=glassBody.geometry.attributes.uv; for(let i=0;i<8;i++) uv.setX(i,uv.getX(i)*(TD/2)/WCOLS); for(let i=8;i<16;i++) uv.setXY(i,0,0); })();
 const slabs=new THREE.InstancedMesh(new THREE.BoxGeometry(TW+0.8,SLAB*2,TD+0.8),frameMat,N+1);
 (function(){ const m=new THREE.Matrix4(); for(let i=0;i<=N;i++){ m.makeTranslation(0,i*FH,0); slabs.setMatrixAt(i,m); } })();
 slabs.castShadow=slabs.receiveShadow=true; tower.add(slabs);
@@ -331,8 +350,9 @@ const crown=new THREE.Group(); tower.add(crown);
 (function(){ const a=new THREE.Mesh(new THREE.BoxGeometry(TW+0.8,1.4,TD+0.8),frameMat); a.position.y=H+0.7; a.castShadow=true; crown.add(a);
   const b=new THREE.Mesh(new THREE.BoxGeometry(12,5,9),L(0xcfd3d4)); b.position.set(0,H+3.9,-3); b.castShadow=true; crown.add(b);
   const c=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,16,6),L(0x8a949b)); c.position.set(3,H+14,-4); crown.add(c); })();
+const beacon=new THREE.Mesh(new THREE.SphereGeometry(0.7,12,8),new THREE.MeshBasicMaterial({color:0xff3b30,fog:false})); beacon.position.set(3,H+22.3,-4); beacon.visible=false; crown.add(beacon);
 function setCut(f){
-  const h=f*FH; glassBody.scale.y=h; glassBody.position.y=h/2; slabs.count=f+1;
+  const h=f*FH; glassBody.scale.y=h; glassBody.position.y=h/2; slabs.count=f+1; towerWinTex.repeat.y=f/N;
   const m=new THREE.Matrix4(), q=new THREE.Quaternion(), qz=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2), p=new THREE.Vector3(), s=new THREE.Vector3(1,h,1);
   finPos.forEach((fp,i)=>{ p.set(fp[0],h/2,fp[1]); m.compose(p,fp[2]?qz:q,s); fins.setMatrixAt(i,m); });
   fins.instanceMatrix.needsUpdate=true;
@@ -730,7 +750,7 @@ function openUnit(u){
 function backToTower(){
   if(busy||mode==='ext') return; busy=true; const u=current;
   fade(()=>{
-    mode='ext'; current=null; applyLight(false); showSpots(u,false); cursorRing.visible=false; u.group.visible=false; u.ceiling.visible=false; roomLabels.forEach(l=>l.el.remove()); roomLabels=[];
+    mode='ext'; current=null; showSpots(u,false); cursorRing.visible=false; u.group.visible=false; u.ceiling.visible=false; roomLabels.forEach(l=>l.el.remove()); roomLabels=[];
     setCut(N); hiMeshes.forEach(m=>m.visible=true); UNITS.forEach(x=>x.label.style.display='');
     setSun(new THREE.Vector3(0,70,0),190); showView('vList');
     limits={phi:[0.3,1.52],dist:[70,700]};
@@ -754,8 +774,9 @@ function goRoom(i){
   else{ const r=u.rooms[i]; tweenCam({tx:u.x0+r.x,ty:u.center.y+0.8,tz:u.z0+r.z,phi:0.62,dist:Math.max(8,fitDist(7,7))},800); }
 }
 $('btnBack').addEventListener('click',backToTower);
-function setNight(n){ if(busy||!current||night===n) return; busy=true; fade(()=>applyLight(n),()=>{ busy=false; }); }
+function setNight(n){ if(busy||night===n) return; busy=true; fade(()=>applyLight(n),()=>{ busy=false; }); }
 $('lDay').addEventListener('click',()=>setNight(false)); $('lNight').addEventListener('click',()=>setNight(true));
+$('tDay').addEventListener('click',()=>setNight(false)); $('tNight').addEventListener('click',()=>setNight(true));
 $('mDoll').addEventListener('click',()=>setMode('doll'));
 $('mWalk').addEventListener('click',()=>setMode('walk'));
 $('btnCta').addEventListener('click',()=>{ $('ctaNote').classList.toggle('on'); layout(); });
@@ -840,7 +861,7 @@ function frame(now){
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
-$('brandSub').textContent=N+' pisos · '+UNITS.length+' unidades disponibles'; layout(); applyLight(false); setSun(new THREE.Vector3(0,70,0),190); Object.assign(cam,extView()); setHint();
+$('brandSub').textContent=N+' pisos · '+UNITS.length+' unidades disponibles'; layout(); applyLight((h=>h>=19||h<7)(new Date().getHours())); /* día o noche según la hora local de quien entra */ setSun(new THREE.Vector3(0,70,0),190); Object.assign(cam,extView()); setHint();
 addEventListener('resize',()=>{ layout(); if(!tween&&!busy){ if(mode==='ext') cam.dist=extView().dist; } });
 if(window.ResizeObserver) new ResizeObserver(layout).observe(panel);
 window.__demo={cam:cam,walkTo:walkTo,night:setNight,open:id=>openUnit(UNITS.find(u=>u.id===id)),mode:setMode,room:goRoom,back:backToTower};
