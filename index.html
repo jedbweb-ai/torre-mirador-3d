@@ -180,6 +180,9 @@ const UNITS=[
  {id:'B',floor:23,code:'23° B',title:'Piso 23 · Unidad B',type:'3 ambientes', amb:3, area:96, baths:2, orient:'Norte y este', price:'USD 236.000', expensas:'$ 148.000',
   W:12,D:8,x0:2,z0:2,theta:0.62,
   rooms:[{n:'Living-comedor',x:4.6,z:4.9,m:27,look:150},{n:'Cocina',x:1.9,z:1.6,m:10,look:90},{n:'Dormitorio principal',x:11.0,z:4.6,m:17,look:150},{n:'Dormitorio 2',x:6.4,z:5.2,m:12,look:200},{n:'Baño',x:6.8,z:1.8,m:8,look:0},{n:'Baño en suite',x:10.0,z:1.9,m:11,look:-60}]},
+ {id:'E',floor:30,code:'30° E',title:'Piso 30 · Loft E',type:'Monoambiente loft',amb:1,area:38,baths:1,orient:'Norte',price:'USD 105.000',expensas:'$ 66.000',
+  W:4.4,D:9,x0:1.5,z0:1,theta:0.55,mid:true,
+  rooms:[{n:'Estar',x:2.6,z:5.2,m:12,look:185},{n:'Cocina',x:3.25,z:3.6,m:10,look:-90},{n:'Dormitorio',x:1.5,z:8.0,m:9,look:-100},{n:'Baño',x:2.9,z:1.1,m:5,look:-90}]},
  {id:'C',floor:41,code:'41° C',title:'Piso 41 · Penthouse C',type:'4 ambientes', amb:4, area:160, baths:3, orient:'Norte y oeste', price:'USD 495.000', expensas:'$ 290.000',
   W:16,D:10,x0:-14,z0:0,theta:-0.55,
   rooms:[{n:'Living-comedor',x:6.4,z:5.4,m:60,look:188},{n:'Cocina',x:4.6,z:1.6,m:22,look:90},{n:'Suite',x:13.4,z:5.6,m:21,look:200},{n:'Dormitorio 2',x:10.0,z:7.6,m:13,look:200},{n:'Escritorio',x:10.2,z:5.0,m:8,look:-90},{n:'Baño en suite',x:15.1,z:2.2,m:6,look:35},{n:'Baño',x:12.4,z:1.6,m:6,look:0}]}
@@ -543,6 +546,19 @@ const BUILD={
   F.tub(g,10.6,0.5,0); F.vanity(g,8.5,1.5,90,1.2); F.toilet(g,11.6,2.4,270);
   F.bed(g,7.48,6.9,270,1.0,M.fabric2); F.desk(g,5.82,6.1,90,1.2); F.wardrobe(g,7.75,4.58,0,1.5);
   F.bed(g,9.72,6.2,90,1.6,M.fabricWarm); F.night(g,8.9,5.1,90); F.night(g,8.9,7.3,90); F.art(g,8.67,6.2,90,1.0,0.6,3); F.mat(g,7.0,2.0,0.5,0.8); F.mat(g,10.6,1.35,0.9,0.5); F.wardrobe(g,11.2,3.38,0,1.4); F.rug(g,11.0,6.2,1.2,2.4);
+  return g; },
+ E(u){ const g=shell(u,[[2.0,0,2.4,2.2]],[[2.0,0,2.4,2.2]]);
+  wall(g,'x',0,0,4.4,[[0.5,1.4,'door']],true); wall(g,'z',0,0,9,[],true); wall(g,'z',4.4,0,9,[],true);
+  wall(g,'x',9,0,4.4,[[0.6,3.8,'full']],true);
+  wall(g,'z',2.0,0,2.2,[[1.0,1.8,'door',1]]); wall(g,'x',2.2,2.0,4.4);
+  wall(g,'x',6.9,0,4.4,[[0.12,1.9,'full'],[1.9,2.9,'open'],[2.9,4.28,'full']]);
+  const bm=new THREE.MeshStandardMaterial({roughness:0.95,map:canvasTex(128,(c,n)=>{ c.fillStyle='#b9b0a3'; c.fillRect(0,0,n,n); for(let r=0;r<8;r++) for(let k=-1;k<4;k++){ const v=Math.round((rnd()-0.5)*26); c.fillStyle='rgb('+(150+v)+','+(82+v)+','+(62+v)+')'; c.fillRect(k*32+(r%2?16:0)+1,r*16+1,30,14); } },4.55/0.9,WH/0.6)});
+  const bp=new THREE.Mesh(new THREE.BoxGeometry(0.012,WH-0.04,4.55),bm); bp.position.set(0.127,WH/2+0.02,4.575); bp.receiveShadow=true; g.add(bp);
+  F.counter(g,3.97,3.5,270,2.2,0.5,{upper:1,sink:-0.55}); F.fridge(g,2.45,2.62,0); F.island(g,2.5,3.9,90,1.6,0.7); F.stool(g,1.85,3.5); F.stool(g,1.85,4.3); pendant(u,2.5,3.5); pendant(u,2.5,4.3);
+  F.console(g,0.3,1.5,90,1.0); F.plant(g,0.5,2.7,0.9);
+  F.rug(g,2.2,5.85,2.0,1.9); F.sofa(g,0.6,5.85,90,1.8,M.greige); F.coffee(g,2.1,5.85,0,0.5,0.9); F.tv(g,4.1,5.85,270,1.4); F.floorLamp(g,0.45,4.75); F.art(g,0.14,5.85,90,1.1,0.6,2);
+  F.bed(g,3.26,8.05,270,1.4,M.fabricWarm); F.wardrobe(g,0.38,7.95,90,1.4); F.plant(g,0.5,8.75,0.7); F.art(g,4.27,8.05,270,0.8,0.5,0);
+  F.shower(g,3.85,0.6,0.9); F.toilet(g,3.95,1.62,270); F.vanity(g,2.95,1.93,180,0.8); F.mat(g,3.0,1.1,0.5,0.8);
   return g; },
  C(u){ const g=shell(u,[[0,0,6.6,3.4],[9.2,0,6.8,2.6]],[[9.2,0,2,2.6],[11.2,0,2.4,2.6],[13.6,0,2.4,2.6]]);
   wall(g,'x',0,0,16,[[7.4,8.4,'door']],true); wall(g,'z',16,0,10,[],true);
