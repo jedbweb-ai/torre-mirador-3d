@@ -99,8 +99,15 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #fail{display:none;position:absolute;inset:0;place-items:center;padding:24px;text-align:center;background:var(--sky)}
 
 @media (max-width:760px){
-  .brand{left:16px;top:14px}
-  #hint{left:16px;right:16px;bottom:auto;top:92px;width:max-content;max-width:calc(100% - 32px);font-size:12px;padding:6px 10px}
+  .brand{left:14px;top:10px;max-width:calc(100% - 28px)}
+  .brand .eyebrow{display:none}
+  .brand h1{font-size:21px;margin:0 0 2px}
+  .brand p{font-size:12.5px}
+  #hint{left:14px;right:auto;bottom:auto;top:58px;width:max-content;max-width:calc(100% - 28px);font-size:11.5px;padding:5px 10px;transition:opacity .4s}
+  #hint.gone{opacity:0}
+  .ulabel{font-size:12px;padding:4px 9px 4px 6px;gap:5px;box-shadow:0 2px 8px rgba(22,32,43,.25)}
+  .ulabel::before{width:7px;height:7px}
+  .ulabel span{display:none}
   #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:46%}
   .view{padding:14px;gap:11px}
   #vList .cards{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:2px 14px 4px}
@@ -679,7 +686,7 @@ const panel=$('panel'); let vw=1,vh=1,freeW=1,freeH=1;
 function layout(){
   const app=$('app'); vw=app.clientWidth; vh=app.clientHeight; renderer.setSize(vw,vh,false);
   const r=panel.getBoundingClientRect(); const mobile=vw<=760;
-  if(mobile){ freeW=vw; freeH=Math.max(vh*0.4,vh-r.height-8); camera.setViewOffset(vw,vh,0,Math.round((vh-freeH)/2),vw,vh); }
+  if(mobile){ const top=84, bot=r.height+12; freeW=vw; freeH=Math.max(vh*0.36,vh-bot-top); camera.setViewOffset(vw,vh,0,Math.round((bot-top)/2),vw,vh); }
   else{ freeH=vh; freeW=Math.max(vw*0.4,vw-r.width-16); camera.setViewOffset(vw,vh,Math.round((vw-freeW)/2),0,vw,vh); }
 }
 function fitDist(height,width,fov){
@@ -692,8 +699,9 @@ const dollView=u=>({tx:u.center.x,ty:u.center.y+0.6,tz:u.center.z,theta:u.theta,
 /* ---------- Estado e interfaz ---------- */
 let mode='ext', current=null, busy=false, hovered=null, activeRoom=-1;
 const labels=$('labels'), veil=$('veil'), hint=$('hint');
-const HINTS={ext:'Arrastrá para girar · Hacé clic en una unidad amarilla',doll:'Arrastrá para girar la maqueta · Rueda o pellizco para acercar',walk:'Hacé clic en el piso o en un círculo amarillo para caminar · Arrastrá para mirar'};
+const HINTS={ext:matchMedia('(max-width:760px)').matches?'Arrastrá para girar · Tocá una unidad':'Arrastrá para girar · Hacé clic en una unidad amarilla',doll:'Arrastrá para girar la maqueta · Rueda o pellizco para acercar',walk:'Hacé clic en el piso o en un círculo amarillo para caminar · Arrastrá para mirar'};
 function setHint(){ hint.textContent=HINTS[mode]; $('app').dataset.mode=mode; }
+addEventListener('pointerdown',()=>{ if(vw<=760) setTimeout(()=>hint.classList.add('gone'),1200); },{once:true});
 
 UNITS.forEach(u=>{
   const b=document.createElement('button'); b.type='button'; b.className='ulabel'; b.innerHTML=u.code+' <span>'+u.type+'</span>';
