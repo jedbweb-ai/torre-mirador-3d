@@ -118,7 +118,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   <header class="brand">
     <div class="eyebrow">Proyecto de ejemplo</div>
     <h1>Torre Mirador</h1>
-    <p id="brandSub">46 pisos · 3 unidades disponibles</p>
+    <p id="brandSub">46 pisos</p>
   </header>
 
   <div id="hint">Arrastrá para girar · Hacé clic en una unidad amarilla</div>
@@ -171,13 +171,16 @@ const N=46, FH=3.2, TW=28, TD=20, H=N*FH, WH=2.7, SLAB=0.175;
 
 /* ---------- Unidades ---------- */
 const UNITS=[
- {id:'A',floor:8, code:'8° A', title:'Piso 8 · Unidad A', type:'2 ambientes', area:63, baths:1, orient:'Norte y oeste', price:'USD 148.000', expensas:'$ 95.000',
+ {id:'A',floor:8, code:'8° A', title:'Piso 8 · Unidad A', type:'2 ambientes', amb:2, area:63, baths:1, orient:'Norte y oeste', price:'USD 148.000', expensas:'$ 95.000',
   W:9,D:7,x0:-14,z0:3,theta:-0.62,
   rooms:[{n:'Living-comedor',x:4.2,z:3.5,m:23,look:160},{n:'Cocina',x:1.9,z:1.5,m:8,look:90},{n:'Dormitorio',x:6.2,z:4.9,m:18,look:180},{n:'Baño',x:6.6,z:1.1,m:8,look:-90}]},
- {id:'B',floor:23,code:'23° B',title:'Piso 23 · Unidad B',type:'3 ambientes', area:96, baths:2, orient:'Norte y este', price:'USD 236.000', expensas:'$ 148.000',
+ {id:'D',floor:15,code:'15° D',title:'Piso 15 · Unidad D',type:'Monoambiente',amb:1,area:39,baths:1,orient:'Norte',price:'USD 92.000',expensas:'$ 61.000',
+  W:5.4,D:7.2,x0:-5,z0:2.8,theta:0.4,mid:true,
+  rooms:[{n:'Ambiente principal',x:3.0,z:4.7,m:26,look:170},{n:'Cocina',x:3.6,z:1.4,m:7,look:-90},{n:'Baño',x:1.3,z:1.3,m:5,look:20}]},
+ {id:'B',floor:23,code:'23° B',title:'Piso 23 · Unidad B',type:'3 ambientes', amb:3, area:96, baths:2, orient:'Norte y este', price:'USD 236.000', expensas:'$ 148.000',
   W:12,D:8,x0:2,z0:2,theta:0.62,
   rooms:[{n:'Living-comedor',x:4.6,z:4.9,m:27,look:150},{n:'Cocina',x:1.9,z:1.6,m:10,look:90},{n:'Dormitorio principal',x:11.0,z:4.6,m:17,look:150},{n:'Dormitorio 2',x:6.4,z:5.2,m:12,look:200},{n:'Baño',x:6.8,z:1.8,m:8,look:0},{n:'Baño en suite',x:10.0,z:1.9,m:11,look:-60}]},
- {id:'C',floor:41,code:'41° C',title:'Piso 41 · Penthouse C',type:'4 ambientes', area:160, baths:3, orient:'Norte y oeste', price:'USD 495.000', expensas:'$ 290.000',
+ {id:'C',floor:41,code:'41° C',title:'Piso 41 · Penthouse C',type:'4 ambientes', amb:4, area:160, baths:3, orient:'Norte y oeste', price:'USD 495.000', expensas:'$ 290.000',
   W:16,D:10,x0:-14,z0:0,theta:-0.55,
   rooms:[{n:'Living-comedor',x:6.4,z:5.4,m:60,look:188},{n:'Cocina',x:4.6,z:1.6,m:22,look:90},{n:'Suite',x:13.4,z:5.6,m:21,look:200},{n:'Dormitorio 2',x:10.0,z:7.6,m:13,look:200},{n:'Escritorio',x:10.2,z:5.0,m:8,look:-90},{n:'Baño en suite',x:15.1,z:2.2,m:6,look:35},{n:'Baño',x:12.4,z:1.6,m:6,look:0}]}
 ];
@@ -336,7 +339,7 @@ UNITS.forEach(u=>{
   const mat=new THREE.MeshBasicMaterial({color:0xf2b705,transparent:true,opacity:0.8,toneMapped:false});
   const m=new THREE.Mesh(g,mat);
   // el recuadro sobresale solo hacia las fachadas de la unidad
-  const side=(u.x0<0?-1:1);
+  const side=u.mid?0:(u.x0<0?-1:1);
   m.position.set(u.x0+u.W/2+side*0.45,u.floor*FH+FH/2,u.z0+u.D/2+0.45);
   m.userData.unit=u; u.hi=m; tower.add(m); hiMeshes.push(m);
   const e=new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0x2e2300})); m.add(e);
@@ -495,6 +498,7 @@ const lampMat=new THREE.MeshBasicMaterial({color:0xfff3d6});
 const blobTex=(function(){ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); g.shadowColor='rgba(0,0,0,1)'; g.shadowBlur=12; g.fillStyle='rgba(0,0,0,0.85)'; g.fillRect(17,17,30,30); return new THREE.CanvasTexture(c); })();
 const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,opacity:0.5,depthWrite:false,toneMapped:false});
 function contactShadows(g){
+  g.updateMatrixWorld(true);
   const box=new THREE.Box3(), base=new THREE.Vector3();
   g.children.filter(o=>o.isGroup&&!o.userData.noBlob).forEach(o=>{
     const ry=o.rotation.y; o.rotation.y=0; o.updateMatrixWorld(true); box.setFromObject(o); o.getWorldPosition(base); o.rotation.y=ry;
@@ -515,6 +519,17 @@ const BUILD={
   F.rug(g,3.6,5.3,2.6,2.6); F.sofa(g,2.55,5.3,90,2.1); F.coffee(g,3.75,5.3,0,0.6,1.0); F.tv(g,4.92,5.3,270,1.7); F.plant(g,0.5,6.5,1.1); F.floorLamp(g,2.5,6.6); pendant(u,1.15,3.45); F.art(g,5.13,6.6,270,0.45,0.6,0);
   F.bed(g,7.9,5.0,270,1.6); F.night(g,8.7,3.9,270); F.night(g,8.7,6.1,270); F.wardrobe(g,7.6,2.58,0,2.4); F.rug(g,6.6,5.0,1.2,2.2,M.rug2); F.art(g,8.87,5.0,270,0.9,0.6,1); F.plant(g,5.6,6.6,0.8);
   F.shower(g,8.4,0.6,0.95); F.toilet(g,7.3,0.4,0); F.vanity(g,6.9,1.9,180,0.9); F.mat(g,7.55,0.95,0.5,0.8);
+  return g; },
+ D(u){ const g=shell(u,[[0,0,5.4,2.4]],[[0,0,2.2,2.4]]);
+  wall(g,'x',0,0,5.4,[[2.6,3.5,'door']],true); wall(g,'z',0,0,7.2,[],true); wall(g,'z',5.4,0,7.2,[],true);
+  wall(g,'x',7.2,0,5.4,[[0.8,4.6,'full']],true);
+  wall(g,'z',2.2,0,2.4,[[1.3,2.1,'door',-1]]); wall(g,'x',2.4,0,2.2);
+  F.counter(g,4.97,1.2,270,1.6,0.35,{upper:1,sink:-0.4}); F.fridge(g,4.93,2.42,270); F.wardrobe(g,4.97,3.5,270,1.2);
+  F.dining(g,3.2,3.5,90,0.8,0.7,1); pendant(u,3.2,3.5);
+  F.bed(g,1.0,3.52,0,1.4,M.fabric2); F.night(g,1.98,2.72,0); F.art(g,1.0,2.47,0,0.8,0.5,3);
+  F.rug(g,2.7,5.7,2.0,2.0,M.rug2); F.sofa(g,4.85,5.7,270,1.6,M.fabricWarm); F.coffee(g,3.6,5.7,0,0.5,0.8); F.tv(g,0.32,5.7,90,1.4);
+  F.plant(g,0.5,6.7,1.0); F.floorLamp(g,5.0,6.8);
+  F.shower(g,0.6,0.6,0.9); F.toilet(g,1.6,0.4,0); F.vanity(g,0.8,2.12,180,0.8); F.mat(g,1.3,1.2,0.5,0.8);
   return g; },
  B(u){ const g=shell(u,[[0,0,3.4,3],[5.4,0,6.6,3]],[[5.4,0,2.8,3],[8.2,0,3.8,3]]);
   wall(g,'x',0,0,12,[[3.9,4.8,'door']],true); wall(g,'z',0,0,8,[],true);
@@ -616,7 +631,7 @@ let roomLabels=[];
 function fillUnitPanel(u){
   $('uTitle').textContent=u.title; $('uSub').textContent=u.type+' · '+u.orient.toLowerCase().replace(/^./,m=>m.toUpperCase());
   $('uPrice').textContent=u.price;
-  $('uSpecs').innerHTML=[['Superficie',u.area+' m²'],['Ambientes',u.type.split(' ')[0]],['Baños',u.baths],['Piso',u.floor+'° de '+N],['Orientación',u.orient],['Expensas',u.expensas]].map(s=>'<div><dt>'+s[0]+'</dt><dd>'+s[1]+'</dd></div>').join('');
+  $('uSpecs').innerHTML=[['Superficie',u.area+' m²'],['Ambientes',u.amb],['Baños',u.baths],['Piso',u.floor+'° de '+N],['Orientación',u.orient],['Expensas',u.expensas]].map(s=>'<div><dt>'+s[0]+'</dt><dd>'+s[1]+'</dd></div>').join('');
   const chips=$('chips'); chips.innerHTML='';
   const all=document.createElement('button'); all.type='button'; all.textContent='Vista completa'; all.dataset.i=-1; chips.appendChild(all);
   u.rooms.forEach((r,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=r.n; b.dataset.i=i; chips.appendChild(b); });
@@ -659,7 +674,7 @@ function backToTower(){
     setSun(new THREE.Vector3(0,70,0),190); showView('vList');
     limits={phi:[0.3,1.52],dist:[70,700]};
     Object.assign(cam,{look:false,fov:35,tx:u.anchor.x,ty:u.anchor.y,tz:TD/2,theta:u.theta*0.9,phi:1.3,dist:Math.max(80,fitDist(60,60))});
-    setHint(); $('brandSub').textContent=N+' pisos · 3 unidades disponibles';
+    setHint(); $('brandSub').textContent=N+' pisos · '+UNITS.length+' unidades disponibles';
   },()=>{ tweenCam(extView(),1100,()=>{ busy=false; }); if(REDUCED) busy=false; });
 }
 function setMode(m){
@@ -764,7 +779,7 @@ function frame(now){
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
-layout(); applyLight(false); setSun(new THREE.Vector3(0,70,0),190); Object.assign(cam,extView()); setHint();
+$('brandSub').textContent=N+' pisos · '+UNITS.length+' unidades disponibles'; layout(); applyLight(false); setSun(new THREE.Vector3(0,70,0),190); Object.assign(cam,extView()); setHint();
 addEventListener('resize',()=>{ layout(); if(!tween&&!busy){ if(mode==='ext') cam.dist=extView().dist; } });
 if(window.ResizeObserver) new ResizeObserver(layout).observe(panel);
 window.__demo={cam:cam,walkTo:walkTo,night:setNight,open:id=>openUnit(UNITS.find(u=>u.id===id)),mode:setMode,room:goRoom,back:backToTower};
