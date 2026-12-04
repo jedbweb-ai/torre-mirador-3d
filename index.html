@@ -914,7 +914,7 @@ function frame(now){
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
-$('brandSub').textContent=N+' pisos · '+UNITS.length+' unidades disponibles'; layout(); applyLight((h=>h>=19||h<7)(new Date().getHours())); /* día o noche según la hora local de quien entra */ setSun(new THREE.Vector3(0,70,0),190); Object.assign(cam,extView()); setHint();
+$('brandSub').textContent=N+' pisos · '+UNITS.length+' unidades disponibles'; layout(); applyLight(false); /* siempre arranca de día; la noche se elige con el botón */ setSun(new THREE.Vector3(0,70,0),190); Object.assign(cam,extView()); setHint();
 addEventListener('resize',()=>{ layout(); if(!tween&&!busy){ if(mode==='ext') cam.dist=extView().dist; } });
 if(window.ResizeObserver) new ResizeObserver(layout).observe(panel);
 window.__demo={cam:cam,walkTo:walkTo,night:setNight,open:id=>openUnit(UNITS.find(u=>u.id===id)),mode:setMode,room:goRoom,back:backToTower};
