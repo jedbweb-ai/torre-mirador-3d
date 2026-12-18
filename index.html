@@ -640,12 +640,16 @@ Object.assign(M,{sage:L(0x7d9479,1),coal:L(0x3a3f45,1),rug3:rugMat('#c98f6f','#f
 const PAL={fabric:'#4f6b7a',fabric2:'#6d8896',fabricWarm:'#b86a4b',greige:'#b9ad9c',blanket:'#d9a441',linen:'#ece6da',sage:'#7d9479',coal:'#3a3f45',rug:'#d9d2c3',rug2:'#8fa3ad',rug3:'#c98f6f'};
 const PALN={fabric:'Azul petróleo',fabric2:'Celeste',fabricWarm:'Terracota',greige:'Arena',blanket:'Mostaza',linen:'Lino',sage:'Verde salvia',coal:'Grafito',rug:'Natural',rug2:'Celeste',rug3:'Terracota'};
 const FABS=['fabric','fabric2','fabricWarm','greige','blanket','linen','sage','coal'], RUGS=['rug','rug2','rug3'];
-/* Muebles que el visitante puede mover (cocina, baños y cuadros quedan fijos). MATI: posición del color entre los argumentos. */
-const NAME={sofa:a=>a[3]&&a[3]<1.2?'Sillón':'Sofá',sofaL:'Sofá esquinero',puff:'Puff',bed:a=>(a[3]||1.6)>1.2?'Cama doble':'Cama simple',night:'Mesa de luz',table:'Mesa',coffee:'Mesa ratona',chair:'Silla',dining:'Mesa de comedor',round:'Mesa redonda',stool:'Banqueta',tv:'Mueble de TV',wardrobe:'Placard',shelf:'Biblioteca',desk:'Escritorio',console:'Consola',rug:'Alfombra',plant:'Planta',floorLamp:'Lámpara de pie'};
+/* Muebles que el visitante puede mover (solo los cuadros quedan fijos). MATI: posición del color entre los argumentos. */
+const NAME={sofa:a=>a[3]&&a[3]<1.2?'Sillón':'Sofá',sofaL:'Sofá esquinero',puff:'Puff',bed:a=>(a[3]||1.6)>1.2?'Cama doble':'Cama simple',night:'Mesa de luz',table:'Mesa',coffee:'Mesa ratona',chair:'Silla',dining:'Mesa de comedor',round:'Mesa redonda',stool:'Banqueta',tv:'Mueble de TV',wardrobe:'Placard',shelf:'Biblioteca',desk:'Escritorio',console:'Consola',rug:'Alfombra',plant:'Planta',floorLamp:'Lámpara de pie',
+  counter:a=>a[4]?'Cocina':'Mesada',island:'Isla',fridge:'Heladera',toilet:'Inodoro',vanity:'Vanitory',shower:'Ducha',tub:'Bañera',mat:'Alfombra de baño'};
+const WET={counter:1,island:1,fridge:1,toilet:1,vanity:1,shower:1,tub:1,mat:1};
 const MATI={sofa:4,sofaL:4,bed:4,chair:3,rug:4,puff:3}, MATD={sofa:'fabric',sofaL:'fabric',bed:'blanket',chair:'fabric',rug:'rug',puff:'fabricWarm'};
 const CATALOG=[
  ['Estar',[['Sofá 3 cuerpos','sofa',[0,2.4]],['Sofá 2 cuerpos','sofa',[0,1.8,M.fabricWarm]],['Sofá esquinero','sofaL',[0,2.6,M.greige]],['Sillón','sofa',[0,0.95,M.fabric2]],['Puff','puff',[0]],['Mesa ratona','coffee',[0,0.6,1.0]],['Mueble de TV','tv',[0,1.6]],['Biblioteca','shelf',[0,1.4]],['Consola','console',[0,1.2]],['Alfombra','rug',[2.0,2.4]],['Lámpara de pie','floorLamp',[]],['Planta','plant',[1]]]],
  ['Comedor',[['Mesa para 4','dining',[0,1.3,0.8,2]],['Mesa para 6','dining',[0,1.8,0.9,3]],['Mesa redonda','round',[0,1.1]],['Silla','chair',[0]],['Banqueta','stool',[]]]],
+ ['Cocina',[['Cocina completa','counter',[0,2.4,0.6,{upper:1,sink:-0.6}]],['Mesada con bacha','counter',[0,1.6,undefined,{upper:1,sink:0}]],['Mesada','counter',[0,1.2]],['Isla','island',[0,1.6,0.8]],['Heladera','fridge',[0]]]],
+ ['Baño',[['Inodoro','toilet',[0]],['Vanitory','vanity',[0,0.9]],['Ducha','shower',[0.9]],['Bañera','tub',[0]],['Alfombra de baño','mat',[0.5,0.8]]]],
  ['Dormitorio y trabajo',[['Cama doble','bed',[0,1.6]],['Cama simple','bed',[0,1.0,M.fabric2]],['Mesa de luz','night',[0]],['Placard','wardrobe',[0,1.4]],['Escritorio','desk',[0,1.2]]]]
 ];
 function pendant(u,x,z){ const c=u.ceiling, o=new THREE.Group(); o.position.set(x-u.W/2,-0.05,z-u.D/2); c.add(o);
@@ -981,14 +985,18 @@ let sel=null, drag=null;
 const movable=o=>!!(o.userData.f&&NAME[o.userData.f.k]);
 const nameOf=f=>{ const n=NAME[f.k]; return typeof n==='function'?n(f.a):n; };
 const matKey=v=>Object.keys(M).find(k=>M[k]===v);
-const enc=v=>v&&v.isMaterial?{m:matKey(v)}:(v===undefined?null:v), dec=v=>v&&v.m?M[v.m]:(v===null?undefined:v);
+const enc=v=>v&&v.isMaterial?{m:matKey(v)}:(v===undefined?null:v), dec=v=>v&&typeof v.m==='string'?M[v.m]:(v===null?undefined:v);
 function snapshot(u){ return u.group.children.filter(movable).map(o=>({k:o.userData.f.k,a:o.userData.f.a.map(enc),x:+o.position.x.toFixed(3),z:+o.position.z.toFixed(3),r:+o.rotation.y.toFixed(4)})); }
-function make(u,it){ const g=u.group, n=g.children.length; F[it.k].apply(F,[g].concat(it.a.map(dec))); const o=g.children[n]; o.position.x=it.x; o.position.z=it.z; o.rotation.y=it.r; return o; }
+function make(u,it){ const g=u.group, n=g.children.length; F[it.k].apply(F,[g].concat(it.a.map(dec))); const o=g.children[n]; o.position.x=it.x; o.position.z=it.z; o.rotation.y=it.r; g.userData.hiOn=undefined; return o; }
 function applyLayout(u,list){ const g=u.group; g.children.filter(movable).forEach(o=>g.remove(o)); return list.map(it=>make(u,it)); }
-const storeKey=u=>'torre-mirador:muebles:v1:'+u.id;
+const storeKey=u=>'torre-mirador:muebles:v2:'+u.id, oldKey=u=>'torre-mirador:muebles:v1:'+u.id;
+const okArg=v=>v===null||typeof v==='number'||(v&&typeof v.m==='string'&&!!PAL[v.m])||(v&&typeof v==='object'&&!('m' in v)&&Object.keys(v).length<4&&Object.keys(v).every(k=>typeof v[k]==='number'));
 function loadLayout(u){
-  try{ const l=JSON.parse(localStorage.getItem(storeKey(u))||'null'); if(!Array.isArray(l)) return null;
-    return l.slice(0,90).filter(it=>it&&NAME[it.k]&&Array.isArray(it.a)&&it.a.length<9&&[it.x,it.z,it.r].every(Number.isFinite)&&it.a.every(v=>v===null||typeof v==='number'||(v&&typeof v.m==='string'&&PAL[v.m])));
+  try{ let l=JSON.parse(localStorage.getItem(storeKey(u))||'null'), old=false;
+    if(!Array.isArray(l)){ l=JSON.parse(localStorage.getItem(oldKey(u))||'null'); old=true; } if(!Array.isArray(l)) return null;
+    l=l.slice(0,120).filter(it=>it&&NAME[it.k]&&Array.isArray(it.a)&&it.a.length<9&&[it.x,it.z,it.r].every(Number.isFinite)&&it.a.every(okArg));
+    // lo guardado antes de que cocina y baños se pudieran mover no los incluye: se conservan los originales
+    return old?l.filter(it=>!WET[it.k]).concat(u.orig.filter(it=>WET[it.k])):l;
   }catch(e){ return null; }
 }
 function changed(){ const u=current, snap=JSON.stringify(snapshot(u)), mod=snap!==JSON.stringify(u.orig);
