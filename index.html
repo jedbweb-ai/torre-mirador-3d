@@ -835,7 +835,8 @@ const dollView=u=>({tx:u.center.x,ty:u.center.y+0.6,tz:u.center.z,theta:u.theta,
 /* ---------- Estado e interfaz ---------- */
 let mode='ext', current=null, busy=false, hovered=null, activeRoom=-1;
 const labels=$('labels'), veil=$('veil'), hint=$('hint');
-const HINTS={ext:matchMedia('(max-width:760px)').matches?'Arrastrá para girar · Tocá una unidad':'Arrastrá para girar · Hacé clic en una unidad amarilla',doll:'Arrastrá para girar la maqueta · Rueda o pellizco para acercar',walk:'Hacé clic en el piso o en un círculo amarillo para caminar · Arrastrá para mirar',edit:'Arrastrá un mueble para moverlo · Arrastrá afuera para girar la vista'};
+const FINE=matchMedia('(pointer:fine)').matches;
+const HINTS={ext:matchMedia('(max-width:760px)').matches?'Arrastrá para girar · Tocá una unidad':'Arrastrá para girar · Hacé clic en una unidad amarilla',doll:FINE?'Arrastrá para girar · Botón derecho para desplazar · Rueda para acercar':'Arrastrá para girar la maqueta · Pellizcá para acercar',walk:'Hacé clic en el piso o en un círculo amarillo para caminar · Arrastrá para mirar',edit:FINE?'Arrastrá un mueble para moverlo · Afuera: girar · Botón derecho: desplazar':'Arrastrá un mueble para moverlo · Arrastrá afuera para girar la vista'};
 function setHint(){ hint.textContent=HINTS[mode]; $('app').dataset.mode=mode; }
 addEventListener('pointerdown',()=>{ if(vw<=760) setTimeout(()=>hint.classList.add('gone'),1200); },{once:true});
 
@@ -1070,9 +1071,10 @@ function pick(e){
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function zoom(f){ if(cam.look){ cam.fov=clamp(cam.fov*f,45,90); } else { tween=null; cam.dist=clamp(cam.dist*f,limits.dist[0],limits.dist[1]); } }
 canvas.addEventListener('pointerdown',e=>{ canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=0; pinch=0; canvas.classList.add('dragging');
+  if(ptrs.size===1) panning=e.button===1||e.button===2;
   if(drag){ if(drag.moved) changed(); drag=null; }
   // amoblar: agarrar un mueble lo mueve; las alfombras se tocan primero para no robarle el gesto a la cámara
-  if(mode==='edit'&&!busy&&ptrs.size===1){ const o=pickFurn(e); if(o&&(o===sel||!o.userData.fp.thin)){ const p=floorPt(e); if(p){ select(o); tween=null; drag={o:o,dx:p.x-current.x0-o.position.x,dz:p.z-current.z0-o.position.z,moved:false}; } } } });
+  if(mode==='edit'&&!busy&&ptrs.size===1&&!panning){ const o=pickFurn(e); if(o&&(o===sel||!o.userData.fp.thin)){ const p=floorPt(e); if(p){ select(o); tween=null; drag={o:o,dx:p.x-current.x0-o.position.x,dz:p.z-current.z0-o.position.z,moved:false}; } } } });
 canvas.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId);
   if(!p){ if(busy||e.pointerType!=='mouse') return; if(mode==='ext') setHover(pick(e)); else if(mode==='edit') canvas.classList.toggle('pointing',!!pickFurn(e)); else if(mode==='walk'){ const h=pickWalk(e); canvas.classList.toggle('pointing',!!h); cursorRing.visible=!!h&&!h.spot; if(h) cursorRing.position.set(h.point.x,current.center.y+0.085,h.point.z); } return; }
@@ -1081,12 +1083,21 @@ canvas.addEventListener('pointermove',e=>{
   if(drag){ if(ptrs.size===1&&moved>=4) dragMove(e); return; }
   if(ptrs.size===1){
     if(cam.look){ tween=null; cam.yaw+=dx*0.0045; cam.pitch=clamp(cam.pitch+dy*0.0045,-1.1,1.1); }
+    else if(panning){ tween=null; panBy(dx,dy); }
     else{ tween=null; cam.theta-=dx*0.006; cam.phi=clamp(cam.phi-dy*0.005,limits.phi[0],limits.phi[1]); }
   } else if(ptrs.size===2){ const a=[...ptrs.values()]; const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); if(pinch) zoom(pinch/d); pinch=d; }
 });
 function up(e){ const had=ptrs.has(e.pointerId), n=ptrs.size; ptrs.delete(e.pointerId); pinch=0; if(!ptrs.size) canvas.classList.remove('dragging');
   if(drag){ if(drag.moved) changed(); drag=null; return; }
-  if(had&&n===1&&moved<7&&e.type==='pointerup'&&!busy){ if(mode==='ext'){ const u=pick(e); if(u) openUnit(u); } else if(mode==='walk') walkClick(e); else if(mode==='edit') select(pickFurn(e)); } }
+  if(had&&n===1&&moved<7&&e.type==='pointerup'&&!busy&&e.button===0){ if(mode==='ext'){ const u=pick(e); if(u) openUnit(u); } else if(mode==='walk') walkClick(e); else if(mode==='edit') select(pickFurn(e)); } }
+/* Botón derecho (o el del medio): desplaza la vista en vez de girarla. En la torre se mueve en el plano de la pantalla; adentro de una unidad, sobre el piso. */
+let panning=false;
+function panBy(dx,dy){ const k=2*cam.dist*Math.tan(cam.fov*Math.PI/360)/vh, st=Math.sin(cam.theta), ct=Math.cos(cam.theta);
+  cam.tx-=ct*dx*k; cam.tz+=st*dx*k;
+  if(mode==='ext'){ const cp=Math.cos(cam.phi), sp=Math.sin(cam.phi); cam.ty=clamp(cam.ty+sp*dy*k,4,H+8); cam.tx-=cp*st*dy*k; cam.tz-=cp*ct*dy*k; cam.tx=clamp(cam.tx,-70,70); cam.tz=clamp(cam.tz,-70,70); }
+  else { const u=current, f=dy*k/Math.max(0.3,Math.cos(cam.phi)); cam.tx-=st*f; cam.tz-=ct*f; cam.tx=clamp(cam.tx,u.x0-3,u.x0+u.W+3); cam.tz=clamp(cam.tz,u.z0-3,u.z0+u.D+3); } }
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('mousedown',e=>{ if(e.button===1) e.preventDefault(); });
 canvas.addEventListener('pointerup',up); canvas.addEventListener('pointercancel',up);
 canvas.addEventListener('wheel',e=>{ e.preventDefault(); if(!busy) zoom(Math.exp(e.deltaY*0.0012)); },{passive:false});
 
